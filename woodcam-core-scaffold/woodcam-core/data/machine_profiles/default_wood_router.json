@@ -1,0 +1,13 @@
+{
+  "name": "Default Wood Router",
+  "units": "mm",
+  "absolute_mode": true,
+  "safe_z": 5.0,
+  "plunge_feed": 100,
+  "cut_feed": 300,
+  "spindle_on_code": "M3 S12000",
+  "spindle_off_code": "M5",
+  "program_end_code": "M30",
+  "metric_code": "G21",
+  "absolute_code": "G90"
+}

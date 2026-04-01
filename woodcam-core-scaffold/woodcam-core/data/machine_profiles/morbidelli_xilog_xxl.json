@@ -1,0 +1,18 @@
+{
+  "name": "Morbidelli Xilog XXL",
+  "units": "mm",
+  "absolute_mode": true,
+  "safe_z": 5.0,
+  "plunge_feed": 100,
+  "cut_feed": 300,
+
+  "metric_code":    "H DX={dx:.0f} DY={dy:.0f} DZ=18",
+  "absolute_code":  "SY=1",
+  "program_end_code": "M30",
+
+  "feed_word":        "V",
+  "output_extension": ".xxl",
+
+  "spindle_on_code":  "M3 S12000",
+  "spindle_off_code": "M5"
+}
