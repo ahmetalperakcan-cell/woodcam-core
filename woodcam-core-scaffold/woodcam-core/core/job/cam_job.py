@@ -24,6 +24,7 @@ Return value
             {"name": "rest",   "tool": "finish_6", "command_count": ...},
             {"name": "rest",   "tool": "detail_4", "command_count": ...},
             {"name": "finish", "tool": "detail_4", "command_count": ...},
+            {"name": "drill",  "tool": "(drill)",  "command_count": ...},
         ],
         "toolpath_commands": [...],
         "gcode_lines":       [...],
@@ -202,7 +203,7 @@ def generate_cam_job(
         stages=stages,
     )
 
-    # --- 8. Inject drill operations before contour body (after 3-line header) ---
+    # --- 8. Append drill operations after contour body (before program-end footer) ---
     if holes:
         _mp = machine_profile or {}
         safe_z    = _mp.get("safe_z",    _GCODE_DEFAULTS["safe_z"])
@@ -220,8 +221,8 @@ def generate_cam_job(
                 f"M3 S{_DRILL_RPM}",
             ] + drill_lines
         # gcode_lines layout: [header×3] + [body…] + [footer×1]
-        gcode_lines = gcode_lines[:3] + drill_lines + gcode_lines[3:]
-        stages.insert(0, {
+        gcode_lines = gcode_lines[:-1] + drill_lines + [gcode_lines[-1]]
+        stages.append({
             "name":          "drill",
             "tool":          "(drill)",
             "command_count": len(holes),

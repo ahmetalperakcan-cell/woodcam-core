@@ -334,6 +334,7 @@ def _draw_stage_commands(
     start_point: Optional[Tuple[float, float]] = None
     first_dir:   Optional[Tuple[float, float]] = None
     pending_label: bool = False
+    at_depth: bool = False  # True only between plunge and retract
     cut_positions: List[Tuple[float, float]] = []
     arrow_tick: int = 0
 
@@ -354,7 +355,11 @@ def _draw_stage_commands(
                 start_point = (lx, ly)
 
         elif op == "plunge":
+            at_depth = True
             pending_label = True
+
+        elif op == "retract":
+            at_depth = False  # tool above workpiece — no cut lines until next plunge
 
         elif op in ("cut", "helix", "arc_cw"):
             if op == "cut":
@@ -366,7 +371,8 @@ def _draw_stage_commands(
 
             lx, ly = tx - ox, ty - oy
 
-            if cur_x is not None:
+            # Only draw cut geometry when the tool is actually at cutting depth.
+            if at_depth and cur_x is not None:
                 ax.plot(
                     [cur_x, lx], [cur_y, ly],
                     color=cut_color, linewidth=lw_cut, alpha=0.85,
@@ -388,7 +394,7 @@ def _draw_stage_commands(
                     first_dir = (lx - cur_x, ly - cur_y)
 
             # Pass-number label right after the plunge.
-            if pending_label and cur_x is not None:
+            if pending_label and at_depth and cur_x is not None:
                 seg_counter[0] += 1
                 ax.annotate(
                     str(seg_counter[0]),
@@ -405,12 +411,11 @@ def _draw_stage_commands(
                     ),
                     zorder=8,
                 )
-                pending_label = False
+            pending_label = False
 
-            cut_positions.append((lx, ly))
+            if at_depth:
+                cut_positions.append((lx, ly))
             cur_x, cur_y = lx, ly
-
-        # "retract" is Z-only — no XY change, not drawn
 
     label_xy: Optional[Tuple[float, float]] = None
     if cut_positions:
@@ -904,6 +909,7 @@ def _build_anim_steps(
 
         cur_x: Optional[float] = None
         cur_y: Optional[float] = None
+        at_depth: bool = False  # True only between plunge and retract
 
         for cmd in stage_cmds:
             op = cmd[0]
@@ -922,8 +928,11 @@ def _build_anim_steps(
                     steps.append({"kind": "move", "ex": lx, "ey": ly, "stage": label})
                 cur_x, cur_y = lx, ly
 
-            elif op in ("plunge", "retract"):
-                pass  # Z-only, no XY change
+            elif op == "plunge":
+                at_depth = True  # tool enters workpiece
+
+            elif op == "retract":
+                at_depth = False  # tool clears workpiece — subsequent moves are in air
 
             elif op in ("cut", "helix", "arc_cw"):
                 if op == "cut":
@@ -933,7 +942,10 @@ def _build_anim_steps(
                 else:  # arc_cw
                     _, tx, ty, _cx2, _cy2 = cmd
                 lx, ly = tx - ox, ty - oy
-                if cur_x is not None:
+                # Only classify as a cut step when the tool is actually at depth.
+                # If at_depth is False the command is treated as a positioning move
+                # so it never appears as blue cut geometry in the animation.
+                if cur_x is not None and at_depth:
                     steps.append({
                         "kind": "cut",
                         "sx": cur_x, "sy": cur_y,
